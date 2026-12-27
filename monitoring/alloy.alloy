@@ -1,0 +1,27 @@
+// Grafana Alloy: ship the service's journal to Loki with the label the
+// dashboard's log panels select, plus "level" from the JSON log line.
+loki.source.journal "network_usage_bot" {
+  matches    = "_SYSTEMD_UNIT=network-usage-bot.service"
+  labels     = { unit = "network-usage-bot.service" }
+  forward_to = [loki.process.network_usage_bot.receiver]
+}
+
+loki.process "network_usage_bot" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.template {
+    source   = "level"
+    template = "{{ ToLower .Value }}"
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_URL") // e.g. http://127.0.0.1:3100/loki/api/v1/push
+  }
+}

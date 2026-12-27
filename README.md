@@ -112,6 +112,36 @@ with your browser's developer tools (Network tab) and log in:
   request on [my.irancell.ir](https://my.irancell.ir).
 - `RIGHTEL_SIGNATURE`: the `signature` request header on any call to `myrightel-api.rightel.ir`.
 
+## Monitoring
+
+Set `METRICS_ENABLED=true` to serve Prometheus metrics on `/metrics`. The endpoint has no
+authentication, so enable it only when the port is not reachable from the internet. It contains
+counts and totals, never phone numbers or chat ids.
+
+1. Scrape it: [monitoring/prometheus.yml](monitoring/prometheus.yml) (job `network-usage-bot`).
+2. In Grafana, *Dashboards → Import* [monitoring/grafana-dashboard.json](monitoring/grafana-dashboard.json)
+   and pick your data sources.
+3. Optional, for the log panels: [monitoring/alloy.alloy](monitoring/alloy.alloy) ships the journal to Loki.
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `netusage_users` | gauge | | Telegram chats with at least one number |
+| `netusage_accounts` | gauge | `operator`, `status` | Tracked numbers (`active` or `reauth`) |
+| `netusage_samples` | gauge | | Stored readings (estimate) |
+| `netusage_stalest_account_age_seconds` | gauge | `operator` | Time since the oldest successful read among active numbers |
+| `netusage_consumed_mb_24h` | gauge | `operator` | MB consumed by tracked numbers in the last 24h |
+| `netusage_usage_mb_total` | counter | `operator` | MB consumed since start |
+| `netusage_polls_total` | counter | `operator`, `result` | Reads: `ok`, `auth`, `error` |
+| `netusage_poll_duration_seconds_sum`, `_count` | counter | `operator` | Read latency |
+| `netusage_otp_requests_total` | counter | `operator`, `result` | `sent`, `local_limit`, `operator_limit`, `error` |
+| `netusage_logins_total` | counter | `operator`, `result` | `ok`, `bad_otp`, `bad_format`, `error` |
+| `netusage_errors_total` | counter | `stage`, `operator`, `reason` | Failures at `otp_request`, `login` or `poll` |
+| `netusage_alerts_sent_total` | counter | `kind` | Alerts delivered, by rule |
+| `netusage_notifications_total` | counter | `result` | Messages the poller sent |
+| `netusage_telegram_updates_total` | counter | | Updates received |
+| `netusage_telegram_errors_total` | counter | `method` | Failed Telegram calls |
+| `netusage_page_views_total` | counter | `result` | Chart page requests |
+
 ## Good to know
 
 - The operator APIs are **unofficial and undocumented**; they can change or block at any time.
@@ -136,6 +166,7 @@ make dist VERSION=v0.0.0-dev   # release archives in dist/
 | `cmd/`, `internal/` | bot, poller, operator adapters, store, web server |
 | `web/` | front end: `templates/`, `static/` (CSS, JS, fonts) |
 | `deploy/install.sh` | installer and upgrader |
+| `monitoring/` | Grafana dashboard, Prometheus and Alloy examples |
 | `.github/workflows/` | `ci` on every push and PR, `release` on tags |
 
 **Release:** push a tag (`git tag v1.0.0 && git push origin v1.0.0`). The workflow tests, builds
