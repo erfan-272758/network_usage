@@ -172,5 +172,7 @@ make dist VERSION=v0.0.0-dev   # release archives in dist/
 **Release:** push a tag (`git tag v1.0.0 && git push origin v1.0.0`). The workflow tests, builds
 both CPU archives and publishes them with `install.sh` and `SHA256SUMS`.
 
-The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font is under the
+## License
+
+[MIT](LICENSE). The bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font is under the
 [SIL Open Font License](web/static/fonts/OFL.txt).
