@@ -1,0 +1,22 @@
+{{define "title"}}مصرف اینترنت {{.Title}} {{.Phone}} | داریفا{{end}}
+{{define "content"}}<h1>📶 مصرف اینترنت {{.Title}}</h1>
+<p class="sub">{{.Phone}}{{if .UpdatedAt}} · آخرین خوانش: {{.UpdatedAt}}{{end}}</p>
+{{if .Reauth}}<div class="warn">ورود شما به پنل اپراتور منقضی شده؛ در ربات «➕ افزودن شماره» را بزنید تا دوباره وصل شود.</div>{{else if .Stale}}<div class="warn">چند دقیقه است که خوانش جدیدی نرسیده؛ ممکن است اپراتور در دسترس نباشد.</div>{{end}}
+<section class="cards">
+{{if .Remaining}}<div class="card"><b>{{.Remaining}}</b><span>باقی‌مانده{{if .RemainingTotal}} از {{.RemainingTotal}} ({{.Percent}}٪){{end}}</span></div>{{end}}
+{{if .Expiry}}<div class="card"><b>{{.Expiry}}</b><span>انقضای بسته</span></div>{{end}}
+<div class="card"><b>{{.Today}}</b><span>مصرف امروز</span></div>
+<div class="card"><b>{{.Last24h}}</b><span>۲۴ ساعت اخیر</span></div>
+<div class="card"><b>{{.Last7d}}</b><span>۷ روز اخیر</span></div>
+{{if .Median}}<div class="card"><b>{{.Median}}</b><span>میانه مصرف روزانه (۱۴ روز)</span></div>{{end}}
+</section>
+<section class="panel"><h2>حجم باقی‌مانده{{if .Packages}} (مجموع بسته‌ها){{end}} <span class="tabs">{{range .Ranges}}<a href="?r={{.Key}}"{{if .Active}} class="on"{{end}}>{{.Label}}</a>{{end}}</span></h2><div class="chart" id="c-rem" role="img" aria-label="نمودار حجم باقی‌مانده"></div><p class="hint">برای دیدن مقدار هر لحظه، روی نمودار بزنید یا انگشت را روی آن بکشید.</p></section>
+{{range .Packages}}<section class="panel"><h2>{{.Name}}</h2><p class="pkmeta">باقی‌مانده <b>{{.Remaining}}</b>{{if .Total}} از {{.Total}}{{end}}{{if .Expiry}} · انقضا {{.Expiry}}{{end}}</p><div class="chart" id="c-pk-{{.Idx}}" role="img" aria-label="نمودار حجم باقی‌مانده این بسته"></div></section>
+{{end}}<section class="panel"><h2>مصرف ساعتی — ۴۸ ساعت اخیر{{if .Packages}} (به تفکیک بسته){{end}}</h2><div class="chart" id="c-hour" role="img" aria-label="نمودار مصرف ساعتی"></div><div class="legend"><i></i>جهش غیرعادی نسبت به عادت شما · برای دیدن عدد روی هر ستون بزنید</div></section>
+<section class="panel"><h2>مصرف روزانه — ۳۰ روز اخیر{{if .Packages}} (به تفکیک بسته){{end}}</h2><div class="chart" id="c-day" role="img" aria-label="نمودار مصرف روزانه"></div><div class="legend"><i></i>روز با مصرف غیرعادی · برای دیدن عدد روی هر ستون بزنید</div></section>
+{{if .TopDays}}<section class="panel"><h2>پرمصرف‌ترین روزها</h2><table>{{range .TopDays}}<tr><td>{{.Date}}</td><td>{{.Amount}}</td></tr>{{end}}</table></section>{{end}}
+<p class="note">مصرف از اختلاف خوانش‌های پشت‌سرهم حساب می‌شود؛ خرید یا تمدید بسته مصرف حساب نمی‌شود. این لینک اختصاصی شماست، آن را به اشتراک نگذارید.</p>
+{{end}}
+{{define "scripts"}}<script type="application/json" id="d">{{.Data}}</script>
+<script src="{{.Base}}/static/chart.js?v={{.Version}}"></script>
+{{end}}

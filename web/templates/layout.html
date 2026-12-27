@@ -1,0 +1,28 @@
+{{define "layout"}}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{{template "title" .}}</title>
+<link rel="icon" href="{{.Base}}/static/logo.svg?v={{.Version}}" type="image/svg+xml">
+<link rel="stylesheet" href="{{.Base}}/static/app.css?v={{.Version}}">
+</head>
+<body>
+<header class="site-hdr"><div class="wrap">
+<a class="brand" href="{{.Brand.URL}}/" aria-label="داریفا"><img src="{{.Base}}/static/logo.svg?v={{.Version}}" alt="" width="30" height="30"><span>داریفا</span></a>
+<nav aria-label="ناوبری داریفا"><a href="{{.Brand.URL}}/">خانه</a><a href="{{.Brand.URL}}/#features">ویژگی‌ها</a><a href="{{.Brand.URL}}/mi-sarfeh/">می صَرفه؟!</a><a href="{{.Brand.URL}}/blog/">مجله داریفا</a><a href="{{.Brand.URL}}/#about">درباره ما</a></nav>
+<a class="cta" href="{{.Brand.AppURL}}/">ورود به برنامه</a>
+</div></header>
+<main>
+{{template "content" .}}</main>
+<footer class="site-ftr">
+<div class="wrap ftr-grid">
+<div><a class="brand" href="{{.Brand.URL}}/"><img src="{{.Base}}/static/logo.svg?v={{.Version}}" alt="" width="30" height="30"><span>داریفا</span></a><p>ببین واقعا چقدر داری.</p></div>
+<div><h2>محصول</h2><a href="{{.Brand.URL}}/#features">ویژگی‌ها</a><a href="{{.Brand.URL}}/#download">دانلود</a><a href="{{.Brand.AppURL}}/">ورود به برنامه</a></div>
+<div><h2>شرکت</h2><a href="{{.Brand.URL}}/#about">درباره ما</a><a href="{{.Brand.URL}}/blog/">دفتر یادداشت داریفا</a></div>
+</div>
+<div class="wrap ftr-bottom"><span>© {{.Year}} داریفا. همه حقوق محفوظ است.</span><span>تهران، ایران</span></div>
+</footer>
+{{template "scripts" .}}</body></html>{{end}}
