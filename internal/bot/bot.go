@@ -213,14 +213,14 @@ func (b *Bot) onCallback(ctx context.Context, cq *telegram.Callback) {
 		}
 	case "aa": // add alert: aa:<acct>:<kind>
 		if a, ok := b.account(ctx, chat, parts); ok && len(parts) == 3 {
-			b.startAlert(ctx, chat, a, parts[2])
+			b.startAlert(ctx, chat, cq.Message.MessageID, a, parts[2])
 		}
 	case "ad": // delete alert
 		if len(parts) == 3 {
 			id, _ := strconv.ParseInt(parts[2], 10, 64)
 			_, _ = b.St.DeleteAlert(ctx, id, chat)
 			if a, ok := b.account(ctx, chat, parts); ok {
-				b.sendAlerts(ctx, chat, a)
+				b.updateAlerts(ctx, chat, cq.Message.MessageID, a)
 			}
 		}
 	case "at": // toggle alert
@@ -228,7 +228,7 @@ func (b *Bot) onCallback(ctx context.Context, cq *telegram.Callback) {
 			id, _ := strconv.ParseInt(parts[2], 10, 64)
 			_ = b.St.ToggleAlert(ctx, id, chat)
 			if a, ok := b.account(ctx, chat, parts); ok {
-				b.sendAlerts(ctx, chat, a)
+				b.updateAlerts(ctx, chat, cq.Message.MessageID, a)
 			}
 		}
 	case "dl": // ask to delete number
@@ -395,8 +395,8 @@ func (b *Bot) sendHelp(ctx context.Context, chat int64) {
 		"• «➕ افزودن شماره»: شماره را می‌دهی، کد پیامکی را می‌فرستی، تمام.\n" +
 		"• «📊 وضعیت»: باقی‌مانده، مصرف امروز، ۲۴ ساعت و ۷ روز اخیر.\n" +
 		"• «📈 نمودار»: لینک صفحه نمودار.\n" +
-		"• «🔔 هشدارها»: سقف مصرف روزانه/ساعتی، کمبود حجم، انقضا و هشدار هوشمند.\n\n" +
-		"مصرف از روی اختلاف دو خوانش پشت‌سرهم حساب می‌شود؛ خرید یا تمدید بسته مصرف حساب نمی‌شود. توکن ورود شما رمزنگاری‌شده نگه‌داری می‌شود و با «📱 شماره‌ها ← حذف» پاک می‌شود."
+		"• «🔔 هشدارها»: دیدن هشدارهای هر شماره و آخرین باری که فرستاده شده‌اند، روشن و خاموش کردن، حذف و افزودن هشدار.\n\n" +
+		"مصرف از روی اختلاف دو خوانش پشت‌سرهم حساب می‌شود؛ خرید یا تمدید بسته مصرف حساب نمی‌شود."
 	if len(accts) == 0 {
 		txt += "\n\nبرای شروع «➕ افزودن شماره» را بزن."
 	}
@@ -464,78 +464,11 @@ func (b *Bot) sendNumbers(ctx context.Context, chat int64) {
 	}
 }
 
-// ---------- alerts ----------
-
-func (b *Bot) sendAlertsPicker(ctx context.Context, chat int64) {
-	accts, _ := b.St.AccountsForChat(ctx, chat)
-	switch len(accts) {
-	case 0:
-		b.send(ctx, chat, "هنوز شماره‌ای اضافه نکرده‌اید.", menu)
-	case 1:
-		b.sendAlerts(ctx, chat, accts[0])
-	default:
-		var rows [][]telegram.Button
-		for _, a := range accts {
-			rows = append(rows, []telegram.Button{{Text: fmt.Sprintf("%s %s", report.OperatorLabels[a.Operator], units.FA(a.MSISDN)), Data: fmt.Sprintf("al:%d", a.ID)}})
-		}
-		b.send(ctx, chat, "هشدارهای کدام شماره؟", telegram.Inline(rows...))
-	}
-}
-
-func describe(al store.Alert) string {
-	switch al.Kind {
-	case "daily":
-		return "مصرف روزانه ≥ " + units.FormatMB(al.Threshold)
-	case "hourly":
-		return "مصرف یک ساعت ≥ " + units.FormatMB(al.Threshold)
-	case "low":
-		return "باقی‌مانده ≤ " + units.FormatMB(al.Threshold)
-	case "expiry":
-		return units.FA(fmt.Sprintf("%.0f", al.Threshold)) + " روز تا انقضا"
-	case "smart_day":
-		return "🧠 مصرف روزانه غیرعادی (نسبت به الگوی شخصی شما؛ بعد از ۵ روز داده)"
-	case "smart_hour":
-		return "🧠 جهش ناگهانی مصرف ساعتی (نسبت به الگوی شخصی شما؛ بعد از ۵ روز داده)"
-	}
-	return al.Kind
-}
-
-func (b *Bot) sendAlerts(ctx context.Context, chat int64, a store.Account) {
-	als, _ := b.St.Alerts(ctx, a.ID)
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "🔔 هشدارهای %s\n", report.Title(a))
-	var rows [][]telegram.Button
-	if len(als) == 0 {
-		sb.WriteString("\nهنوز هشداری ندارید.\n")
-	}
-	for _, al := range als {
-		mark := "🟢"
-		if !al.Enabled {
-			mark = "⚪️"
-		}
-		fmt.Fprintf(&sb, "\n%s %s", mark, describe(al))
-		tog := "غیرفعال"
-		if !al.Enabled {
-			tog = "فعال"
-		}
-		rows = append(rows, []telegram.Button{
-			{Text: tog + " · " + trunc(describe(al), 22), Data: fmt.Sprintf("at:%d:%d", a.ID, al.ID)},
-			{Text: "🗑", Data: fmt.Sprintf("ad:%d:%d", a.ID, al.ID)},
-		})
-	}
-	rows = append(rows,
-		[]telegram.Button{{Text: "➕ سقف روزانه", Data: fmt.Sprintf("aa:%d:daily", a.ID)}, {Text: "➕ سقف ساعتی", Data: fmt.Sprintf("aa:%d:hourly", a.ID)}},
-		[]telegram.Button{{Text: "➕ کمبود حجم", Data: fmt.Sprintf("aa:%d:low", a.ID)}, {Text: "➕ نزدیک انقضا", Data: fmt.Sprintf("aa:%d:expiry", a.ID)}},
-		[]telegram.Button{{Text: "🧠 هشدار هوشمند", Data: fmt.Sprintf("aa:%d:smart", a.ID)}},
-	)
-	b.send(ctx, chat, sb.String(), telegram.Inline(rows...))
-}
-
-func (b *Bot) startAlert(ctx context.Context, chat int64, a store.Account, kind string) {
+func (b *Bot) startAlert(ctx context.Context, chat, msgID int64, a store.Account, kind string) {
 	if kind == "smart" {
 		_ = b.St.AddAlert(ctx, a.ID, "smart_day", 0)
 		_ = b.St.AddAlert(ctx, a.ID, "smart_hour", 0)
-		b.sendAlerts(ctx, chat, a)
+		b.updateAlerts(ctx, chat, msgID, a)
 		return
 	}
 	prompt := map[string]string{
