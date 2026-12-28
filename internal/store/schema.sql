@@ -88,3 +88,7 @@ CREATE TABLE IF NOT EXISTS netusage.reminders (
     chat_id bigint      PRIMARY KEY,
     sent_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Nightly usage report: on by default, sent at most once per Tehran day.
+ALTER TABLE netusage.accounts ADD COLUMN IF NOT EXISTS daily_report boolean NOT NULL DEFAULT true;
+ALTER TABLE netusage.accounts ADD COLUMN IF NOT EXISTS last_report_on date;

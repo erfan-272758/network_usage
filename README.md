@@ -18,6 +18,7 @@ Built by [Darifa](https://darifa.ir). The bot and its pages are in Persian.
 - Status in Telegram: remaining volume, expiry, today / 24 hours / 7 days, per package.
 - A private chart page per number: remaining volume, hourly and daily usage.
 - Alerts: daily or hourly ceiling, low volume, near expiry, and "unusual for *you*" detection.
+- A nightly usage report (21:00 Tehran), on by default, with a one-tap off button.
 - Operator tokens are encrypted at rest (AES-256-GCM); the SMS code message is deleted after use.
 
 ## How it works

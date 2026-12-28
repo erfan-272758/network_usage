@@ -132,6 +132,13 @@ func alertsView(a store.Account, als []store.Alert, learning bool, now time.Time
 		})
 	}
 
+	night, nightButton := "✅ روشن", "🔕 خاموش کردن گزارش شبانه"
+	if !a.DailyReport {
+		night, nightButton = "🔕 خاموش", "✅ روشن کردن گزارش شبانه"
+	}
+	fmt.Fprintf(&sb, "\n<b>🌙 گزارش شبانهٔ مصرف</b> — %s\nهر شب ساعت ۹ خلاصهٔ مصرف برایتان فرستاده می‌شود.\n", night)
+	rows = append(rows, []telegram.Button{{Text: nightButton, Data: fmt.Sprintf("dr:%d", a.ID)}})
+
 	if len(als) == 0 {
 		sb.WriteString("\nهنوز هشداری ندارید. با دکمه‌های پایین یکی اضافه کنید.\n")
 	} else {

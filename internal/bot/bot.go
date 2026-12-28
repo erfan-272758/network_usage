@@ -65,6 +65,7 @@ var Commands = [][2]string{
 // Run long-polls Telegram until ctx ends.
 func (b *Bot) Run(ctx context.Context) {
 	go b.remind(ctx)
+	go b.dailyReports(ctx)
 	off, _ := b.St.GetOffset(ctx)
 	backoff := time.Second
 	for ctx.Err() == nil {
@@ -237,6 +238,21 @@ func (b *Bot) onCallback(ctx context.Context, cq *telegram.Callback) {
 				b.updateAlerts(ctx, chat, cq.Message.MessageID, a)
 			}
 		}
+	case "dr": // toggle the nightly report from the alerts screen
+		if a, ok := b.account(ctx, chat, parts); ok {
+			_ = b.St.ToggleDailyReport(ctx, a.ID, chat)
+			if a, ok = b.account(ctx, chat, parts); ok {
+				b.updateAlerts(ctx, chat, cq.Message.MessageID, a)
+			}
+		}
+	case "dx": // turn the nightly report off from the report itself
+		if a, ok := b.account(ctx, chat, parts); ok {
+			if err := b.St.DisableDailyReport(ctx, a.ID, chat); err != nil {
+				b.Log.Error("disable daily report", "err", err)
+				return
+			}
+			b.send(ctx, chat, "باشه، گزارش شبانه خاموش شد. از «🔔 هشدارها» دوباره روشنش کن.", menu)
+		}
 	case "dl": // ask to delete number
 		if a, ok := b.account(ctx, chat, parts); ok {
 			b.send(ctx, chat, fmt.Sprintf("حذف %s و تمام تاریخچه‌اش؟", report.Title(a)), telegram.Inline([]telegram.Button{
@@ -387,7 +403,7 @@ func (b *Bot) onOTP(ctx context.Context, m *telegram.Message, text, op, msisdn s
 		_ = b.St.AddAlert(ctx, a.ID, "low", 512)
 		_ = b.St.AddAlert(ctx, a.ID, "expiry", 2)
 	}
-	b.send(ctx, chat, fmt.Sprintf("✅ وارد شدید. از این به بعد هر %s ثانیه حجم باقی‌مانده %s را می‌خوانم و مصرف را از اختلاف آن حساب می‌کنم.\nهشدارهای پیش‌فرض (کمبود حجم، نزدیک شدن انقضا، مصرف غیرعادی) فعال شد. هشدار «مصرف غیرعادی» بر اساس الگوی خودتان است، پس تا ۵ روز اول که دارم عادت مصرفتان را یاد می‌گیرم ساکت می‌ماند. از «🔔 هشدارها» تنظیمشان کنید.",
+	b.send(ctx, chat, fmt.Sprintf("✅ وارد شدید. از این به بعد هر %s ثانیه حجم باقی‌مانده %s را می‌خوانم و مصرف را از اختلاف آن حساب می‌کنم.\nهر شب ساعت ۹ گزارش مصرفت را می‌فرستم.\nهشدارهای پیش‌فرض (کمبود حجم، نزدیک شدن انقضا، مصرف غیرعادی) فعال شد. هشدار «مصرف غیرعادی» بر اساس الگوی خودتان است، پس تا ۵ روز اول که دارم عادت مصرفتان را یاد می‌گیرم ساکت می‌ماند. از «🔔 هشدارها» تنظیمشان کنید.",
 		units.FA(fmt.Sprint(int(b.Poller.Interval.Seconds()))), report.Title(a)), menu)
 	b.Poller.PollOne(ctx, a)
 	b.sendOneStatus(ctx, chat, a)
