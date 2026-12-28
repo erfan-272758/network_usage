@@ -64,6 +64,7 @@ var Commands = [][2]string{
 
 // Run long-polls Telegram until ctx ends.
 func (b *Bot) Run(ctx context.Context) {
+	go b.remind(ctx)
 	off, _ := b.St.GetOffset(ctx)
 	backoff := time.Second
 	for ctx.Err() == nil {
@@ -144,6 +145,11 @@ func (b *Bot) onMessage(ctx context.Context, m *telegram.Message) {
 	}
 	switch {
 	case cmd == "start" || cmd == "help" || text == btnHelp:
+		if cmd == "start" {
+			if err := b.St.SaveSource(ctx, chat, startSource(strings.Fields(text))); err != nil {
+				b.Log.Warn("save source", "err", err)
+			}
+		}
 		_ = b.St.SetState(ctx, chat, "", nil)
 		b.sendHelp(ctx, chat)
 		return
@@ -390,16 +396,17 @@ func (b *Bot) onOTP(ctx context.Context, m *telegram.Message, text, op, msisdn s
 // ---------- views ----------
 
 func (b *Bot) sendHelp(ctx context.Context, chat int64) {
-	accts, _ := b.St.AccountsForChat(ctx, chat)
+	accts, err := b.St.AccountsForChat(ctx, chat)
+	if err == nil && len(accts) == 0 {
+		b.sendOnboarding(ctx, chat)
+		return
+	}
 	txt := "سلام 👋\nمن مصرف اینترنت بسته‌ات را (ایرانسل، همراه اول، رایتل) هر دقیقه می‌خوانم، تاریخچه نگه می‌دارم، نمودار می‌کشم و اگر مصرف غیرعادی شد خبر می‌دهم.\n\n" +
 		"• «➕ افزودن شماره»: شماره را می‌دهی، کد پیامکی را می‌فرستی، تمام.\n" +
 		"• «📊 وضعیت»: باقی‌مانده، مصرف امروز، ۲۴ ساعت و ۷ روز اخیر.\n" +
 		"• «📈 نمودار»: لینک صفحه نمودار.\n" +
 		"• «🔔 هشدارها»: دیدن هشدارهای هر شماره و آخرین باری که فرستاده شده‌اند، روشن و خاموش کردن، حذف و افزودن هشدار.\n\n" +
 		"مصرف از روی اختلاف دو خوانش پشت‌سرهم حساب می‌شود؛ خرید یا تمدید بسته مصرف حساب نمی‌شود."
-	if len(accts) == 0 {
-		txt += "\n\nبرای شروع «➕ افزودن شماره» را بزن."
-	}
 	b.send(ctx, chat, txt, menu)
 }
 

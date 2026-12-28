@@ -74,3 +74,17 @@ ALTER TABLE netusage.accounts ADD COLUMN IF NOT EXISTS fail_notified_at timestam
 
 -- Per-package breakdown of each sample: [{key,name,remaining,total,expires}].
 ALTER TABLE netusage.samples ADD COLUMN IF NOT EXISTS packages jsonb;
+
+-- First /start of each chat and the deep-link payload it came with ('' = none),
+-- so sign-ups can be traced back to where they came from.
+CREATE TABLE IF NOT EXISTS netusage.chat_sources (
+    chat_id    bigint      PRIMARY KEY,
+    source     text        NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Chats already nudged to finish adding a number; each is nudged at most once.
+CREATE TABLE IF NOT EXISTS netusage.reminders (
+    chat_id bigint      PRIMARY KEY,
+    sent_at timestamptz NOT NULL DEFAULT now()
+);
