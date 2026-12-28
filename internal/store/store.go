@@ -55,15 +55,14 @@ type Account struct {
 	LastError        *string
 	ReauthNotifiedAt *time.Time
 	FailNotifiedAt   *time.Time
-	DailyReport      bool
 }
 
-const accountCols = `id, chat_id, operator, msisdn, session_enc, status, view_token, created_at, last_poll_at, last_ok_at, last_error, reauth_notified_at, fail_notified_at, daily_report`
+const accountCols = `id, chat_id, operator, msisdn, session_enc, status, view_token, created_at, last_poll_at, last_ok_at, last_error, reauth_notified_at, fail_notified_at`
 
 func scanAccount(r pgx.Row) (Account, error) {
 	var a Account
 	err := r.Scan(&a.ID, &a.ChatID, &a.Operator, &a.MSISDN, &a.SessionEnc, &a.Status, &a.ViewToken,
-		&a.CreatedAt, &a.LastPollAt, &a.LastOKAt, &a.LastError, &a.ReauthNotifiedAt, &a.FailNotifiedAt, &a.DailyReport)
+		&a.CreatedAt, &a.LastPollAt, &a.LastOKAt, &a.LastError, &a.ReauthNotifiedAt, &a.FailNotifiedAt)
 	return a, err
 }
 
@@ -78,7 +77,7 @@ RETURNING `+accountCols+`, (xmax = 0)`, chatID, operator, msisdn, sessionEnc, vi
 	var a Account
 	var inserted bool
 	err := row.Scan(&a.ID, &a.ChatID, &a.Operator, &a.MSISDN, &a.SessionEnc, &a.Status, &a.ViewToken,
-		&a.CreatedAt, &a.LastPollAt, &a.LastOKAt, &a.LastError, &a.ReauthNotifiedAt, &a.FailNotifiedAt, &a.DailyReport, &inserted)
+		&a.CreatedAt, &a.LastPollAt, &a.LastOKAt, &a.LastError, &a.ReauthNotifiedAt, &a.FailNotifiedAt, &inserted)
 	return a, inserted, err
 }
 
