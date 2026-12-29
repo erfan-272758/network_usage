@@ -133,6 +133,10 @@ func (b *Bot) onMessage(ctx context.Context, m *telegram.Message) {
 		// Never log message text: it may be an OTP.
 		b.Log.Info("message", "chat", chat, "state", st.State, "len", len(text))
 	}
+	if m.Contact != nil {
+		b.onContact(ctx, chat, m.Contact.PhoneNumber)
+		return
+	}
 	if text == "" {
 		return
 	}
@@ -203,8 +207,13 @@ func (b *Bot) onCallback(ctx context.Context, cq *telegram.Callback) {
 	case "op":
 		if len(parts) == 2 && slices.Contains(b.Operators, parts[1]) {
 			_ = b.St.SetState(ctx, chat, "await_phone", map[string]any{"operator": parts[1]})
-			b.send(ctx, chat, fmt.Sprintf("شماره موبایل <b>%s</b> را بفرستید (مثل ۰۹۱۲۱۲۳۴۵۶۷).\nبرای لغو: /cancel", report.OperatorLabels[parts[1]]), nil)
+			b.send(ctx, chat, phonePrompt(report.OperatorLabels[parts[1]]), telegram.AskContact(btnShareNumber))
 		}
+	case "rt": // ask the operator for a new code for the same number
+		b.retryOTP(ctx, chat)
+	case "ops":
+		_ = b.St.SetState(ctx, chat, "", nil)
+		b.sendOperatorPicker(ctx, chat)
 	case "st":
 		if a, ok := b.account(ctx, chat, parts); ok {
 			b.sendOneStatus(ctx, chat, a)
@@ -319,7 +328,9 @@ func (b *Bot) onPhone(ctx context.Context, chat int64, text, op string) {
 		b.Metrics.Inc("netusage_otp_requests_total", "operator", op, "result", "error")
 		b.Metrics.Inc("netusage_errors_total", "stage", "otp_request", "operator", op, "reason", operators.Classify(err))
 		b.Log.Warn("request otp", "operator", op, "err", err)
-		b.send(ctx, chat, "ارسال کد ناموفق بود:\n<code>"+html.EscapeString(trunc(err.Error(), 300))+"</code>", nil)
+		// Remember the number so the retry button needs no retyping.
+		_ = b.St.SetState(ctx, chat, "await_phone", map[string]any{"operator": op, "msisdn": msisdn})
+		b.send(ctx, chat, sendFailedText(prov.Label(), err), retryButtons())
 		return
 	}
 	b.Metrics.Inc("netusage_otp_requests_total", "operator", op, "result", "sent")
@@ -328,7 +339,7 @@ func (b *Bot) onPhone(ctx context.Context, chat int64, text, op string) {
 	if hint != "" {
 		extra = "\n\n⚠️ " + html.EscapeString(hint)
 	}
-	b.send(ctx, chat, fmt.Sprintf("کد پیامکی‌ای که %s برای <code>%s</code> فرستاد را اینجا بفرستید. می‌توانید کل متن پیامک را هم بفرستید.%s\n\n🔒 کد فقط یک بار، برای ورود به حساب اپراتور و خواندن حجم بسته، استفاده می‌شود. خود کد ذخیره نمی‌شود و پیامتان بعد از خواندن پاک می‌شود. توکن ورود رمزنگاری‌شده می‌ماند و هر وقت بخواهید از «📱 شماره‌ها» با حذف شماره پاک می‌شود.\n\nلغو: /cancel", prov.Label(), units.FA(msisdn), extra), nil)
+	b.send(ctx, chat, fmt.Sprintf("کد پیامکی‌ای که %s برای <code>%s</code> فرستاد را اینجا بفرستید. می‌توانید کل متن پیامک را هم بفرستید.%s\n\n🔒 کد فقط یک بار، برای ورود به حساب اپراتور و خواندن حجم بسته، استفاده می‌شود. خود کد ذخیره نمی‌شود و پیامتان بعد از خواندن پاک می‌شود. توکن ورود رمزنگاری‌شده می‌ماند و هر وقت بخواهید از «📱 شماره‌ها» با حذف شماره پاک می‌شود.\n\nلغو: /cancel", prov.Label(), units.FA(msisdn), extra), telegram.RemoveKeyboard())
 }
 
 func (b *Bot) onOTP(ctx context.Context, m *telegram.Message, text, op, msisdn string) {
@@ -357,13 +368,13 @@ func (b *Bot) onOTP(ctx context.Context, m *telegram.Message, text, op, msisdn s
 			b.Metrics.Inc("netusage_logins_total", "operator", op, "result", "bad_otp")
 			b.Metrics.Inc("netusage_errors_total", "stage", "login", "operator", op, "reason", "bad_code")
 			b.Log.Info("login rejected: bad or expired code", "operator", op, "chat", chat, "code_len", len(code), "err", err)
-			b.send(ctx, chat, "کد اشتباه یا منقضی است. اگر چند بار کد گرفته‌اید فقط آخرین پیامک معتبر است. دوباره بفرستید یا برای کد جدید /add بزنید.", nil)
+			b.send(ctx, chat, "کد اشتباه یا منقضی است. اگر چند بار کد گرفته‌اید فقط آخرین پیامک معتبر است. دوباره بفرستید یا کد جدید بگیرید.", newCodeButton())
 			return
 		}
 		b.Metrics.Inc("netusage_logins_total", "operator", op, "result", "error")
 		b.Metrics.Inc("netusage_errors_total", "stage", "login", "operator", op, "reason", operators.Classify(err))
 		b.Log.Warn("verify otp", "operator", op, "err", strings.ReplaceAll(err.Error(), code, "[code]"))
-		b.send(ctx, chat, "ورود ناموفق بود:\n<code>"+html.EscapeString(trunc(err.Error(), 300))+"</code>", nil)
+		b.send(ctx, chat, verifyFailedText, newCodeButton())
 		return
 	}
 	enc, err := b.Poller.SealSession(sess)

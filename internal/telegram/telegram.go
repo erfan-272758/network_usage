@@ -50,6 +50,13 @@ type Message struct {
 	From      *User  `json:"from"`
 	Chat      Chat   `json:"chat"`
 	Text      string `json:"text"`
+	// Contact is set when the user shares a phone number.
+	Contact *Contact `json:"contact"`
+}
+
+// Contact is a shared phone contact.
+type Contact struct {
+	PhoneNumber string `json:"phone_number"`
 }
 
 // Chat identifies a conversation.
@@ -96,6 +103,18 @@ func Reply(rows ...[]string) Markup {
 	}
 	return Markup{"keyboard": rr, "resize_keyboard": true, "is_persistent": true}
 }
+
+// AskContact builds a one-time keyboard whose only button shares the user's own
+// phone number.
+func AskContact(label string) Markup {
+	return Markup{
+		"keyboard":        [][]map[string]any{{{"text": label, "request_contact": true}}},
+		"resize_keyboard": true, "one_time_keyboard": true,
+	}
+}
+
+// RemoveKeyboard hides the reply keyboard.
+func RemoveKeyboard() Markup { return Markup{"remove_keyboard": true} }
 
 // APIError is a Bot API failure.
 type APIError struct {

@@ -65,6 +65,9 @@ var (
 	ErrAuth = errors.New("operator session expired")
 	// ErrBadOTP means the code was rejected.
 	ErrBadOTP = errors.New("otp rejected")
+	// ErrNoCodeChannel means the line cannot receive a login code. Its text is
+	// shown to the user.
+	ErrNoCodeChannel = errors.New("برای این خط ارسال کد از راه پیامک یا ایمیل فعال نیست (فقط تماس یا رمز ثابت)")
 )
 
 // RejectedOTPError is an ErrBadOTP that keeps the operator's own answer, because

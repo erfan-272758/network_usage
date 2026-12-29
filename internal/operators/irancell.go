@@ -126,7 +126,7 @@ func (p *Irancell) RequestOTP(ctx context.Context, msisdn string) (string, error
 			}
 		}
 		if option == "" {
-			return "", errors.New("برای این خط ارسال کد از راه پیامک یا ایمیل فعال نیست (فقط تماس یا رمز ثابت)")
+			return "", ErrNoCodeChannel
 		}
 	}
 	st, body, err := p.c.do(ctx, "irancell otp", "POST", p.base()+"/authorization/v1/login/otp", irLang, map[string]any{
