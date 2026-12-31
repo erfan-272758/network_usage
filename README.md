@@ -146,8 +146,8 @@ counts and totals, never phone numbers or chat ids.
 
 - The operator APIs are **unofficial and undocumented**; they can change or block at any time.
   This project is not affiliated with MCI, Irancell, Rightel or Telegram.
-- Only Irancell's flow has been checked against a real account; MCI and Rightel are built from
-  their web clients and may need a parser fix. Raw responses are stored to make that possible.
+- All three operators have been tested with real accounts. If an operator changes its response, the
+  parser may need a fix; raw responses are stored to make that possible.
 - A chart link is the only key to its page. Don't share it.
 - Whoever runs the bot holds its users' operator sessions. Run it for people who trust you.
 
